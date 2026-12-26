@@ -154,16 +154,16 @@ const bt=(a,t,c='',x='')=>`<button data-a="${a}" class="${c}" ${x}>${t}</button>
 const plan=()=>{const n=ros().length,o=[],P='plays trivia with Grammy and Poompa';
 if(S.carts>1){o.push(`<b>${tn[0]}</b> and <b>${tn[1]}</b> hunt head to head${n>2?', while the adults play trivia':''}.`,n>2?`Swap: <b>${tn[2]}</b> and <b>${tn[3]}</b> hunt while the kids play trivia.`:'Everyone comes back for trivia with Grammy and Poompa.')}
 else for(let i=0;i<n;i++)o.push(`<b>${tn[i]}</b> hunts while ${n>2?'the others play trivia':`<b>${tn[1-i]}</b> ${P}`}.`);
-return o.concat(`Everyone together: the group bonus round, 5 family questions with Poompa as the judge.`,`Everyone together: one host runs <b>The Outlaw Edition</b>, ${ow.length} Poompa stories in about 30 minutes.`,`Allow about ${(o.length-(S.carts>1&&n<3?1:0))*35+45} minutes in all.`)};
+return o.concat(`When both teams are back: the <b>group bonus round</b>, 5 family questions with Poompa as the judge.`,`Allow about ${(o.length-(S.carts>1&&n<3?1:0))*35+15} minutes in all.`)};
 const GB=['Who is the better golf cart driver, Grammy or Poompa?','Who takes longer to get ready to go out, Grammy or Poompa?','What is the best prank anyone ever pulled on Poompa?','What did Grammy think of Poompa when they first met?','Who snores louder, Grammy or Poompa?'],GBP=5;
 const gbs=i=>Object.entries((S.gb||{}).got||{}).reduce((a,[q,g])=>a+(g.includes(i)?GBP:0),0);
-const tot=i=>hs(i)+S.t[i].ts+gbs(i)+ows(i);
+const tot=i=>hs(i)+S.t[i].ts+gbs(i);
 const board=()=>`<div class="box"><h3>Live scoreboard</h3>${ros().map((p,i)=>`<div class="bd"><span><b>${tn[i]}</b><small>${p.join(' and ')}<br>${nf(i)} of ${cl(i).length} found, ${S.t[i].done?'back at the house':S.t[i].end?'hunting now':'not started'}</small></span><b class="big2">${tot(i)}</b></div>`).join('')}</div>`;
 const V={
 join:()=>`<div class="w"><h1>The Great Light Hunt</h1><p>Type the game code to join.</p><form id="jf" class="w" style="padding:0"><label>Game code<input id="jc" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%;min-height:52px;border:0;border-radius:12px;padding:0 14px;background:var(--snow);color:#222"></label><button>Join the hunt</button></form><p class="soft" role="status">${joinMsg}</p></div>`,
 home:()=>`<div class="w"><h1>${D.title}</h1><p>${S.carts>1?'Two golf carts':'One golf cart'}, ${S.ad?'four':'two'} teams, 30 minutes on the clock. Tap your name to open your portal.</p>
 <div class="kids">${ros().flatMap((p,i)=>p.map(n=>`<button class="kid t${i}" data-a="me:${n}">${pic(n)}${n}<small>${tn[i]}</small></button>`)).join('')}</div>
-<div class="row">${bt('go:final','Final scores','b')}</div>${board()}${bt('go:bonus','Group bonus round (5 questions)','b')}${bt('go:outlaw','Host The Outlaw Edition trivia')}
+<div class="row">${bt('go:final','Final scores','b')}</div>${board()}${bt('go:bonus','Group bonus round (5 questions)','b')}
 <div class="box"><h3>How the night works</h3><ol>${plan().map(x=>`<li>${x}</li>`).join('')}</ol><p>Each team plays on one phone. Everyone sees the scores. Finish back at the house for cocoa, awards and the big reveal.</p></div>
 ${bt('go:admin',adm?'Admin portal':'Admin','t')}</div>`,
 proofs:()=>{if(!adm)return V.admin();const hd=`<div class="w">${bt('go:admin','Back to admin','t','style="justify-self:start"')}<h1>Check the selfies</h1>`;
@@ -216,7 +216,7 @@ ${o.show?`<div class="box m"><h2>${q[1]}</h2></div><p><b>Who got it?</b> Tap eve
 <p class="soft">${R.map((_,i)=>tn[i]+': '+ows(i)).join(', ')}</p>${o.q?bt('oback','Back one question','t'):''}</div>`},
 final:()=>{const R=ros(),T=R.map((_,i)=>tot(i)),mx=Math.max(...T),W=R.map((_,i)=>i).filter(i=>T[i]===mx),all=spots.flat();
 return `<div class="w">${bt('go:home','Back to everyone','t','style="justify-self:start"')}<h1>The big finale</h1>
-<div class="box sc"><span></span><b>Hunt</b><b>Trivia</b><b>Outlaw</b>${R.map((p,i)=>`<span><b>${tn[i]}</b></span><b>${hs(i)}</b><b>${S.t[i].ts+gbs(i)}</b><b>${ows(i)}</b>`).join('')}</div>
+<div class="box sc"><span></span><b>Hunt</b><b>Trivia</b><b>Bonus</b>${R.map((p,i)=>`<span><b>${tn[i]}</b></span><b>${hs(i)}</b><b>${S.t[i].ts}</b><b>${gbs(i)}</b>`).join('')}</div>
 ${S.win?`<div class="box y" style="justify-items:center;text-align:center"><p>${T.join(' to ')}</p><h1>${W.length>1?"It's a tie!":tn[W[0]]+' wins!'}</h1><div class="row" style="justify-content:center">${W.flatMap(i=>R[i]).map(n=>`<div style="flex:0 0 100px">${pic(n)}<b>${n}</b></div>`).join('')}</div></div>`:adm?bt('win','Reveal the champions'):'<div class="box"><p>The host will reveal the champions.</p></div>'}
 <h2>Family awards</h2><p class="soft">These names give away the clues, so vote after every hunt.</p>${['Most beautiful','Tackiest, with love','Most Clark Griswold','Grammy and Poompa\'s pick'].map((a,j)=>`<label>${a}<select id="a${j}"><option value="">Choose a display</option>${all.map(s=>`<option ${S.aw[j]===s[0]?'selected':''} value="${s[0]}">${s[2]}</option>`).join('')}</select></label>${S.aw[j]?`<img class="big" src="${pc(S.aw[j])}" alt="${all.find(s=>s[0]===S.aw[j])[2]}">`:''}`).join('')}</div>`}};
 const tick=()=>{const e=$('#ck');if(!e)return;const t=S.t[team(S.me)],l=Math.round((t.end-(t.done||Date.now()))/1e3),a=Math.abs(l);e.textContent=(l<0?'Late ':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0')};
