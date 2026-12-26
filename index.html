@@ -85,22 +85,22 @@ const spots=[[
 ['k3',10,'Moustache Santa','Somebody is waving something sweet.','A giant Santa towers over a tiny house.','Wave back like you mean it.'],
 ['k5',10,'The Penguin Pals','Look up. Way up. Happy feet!','Two friends in red earmuffs.','Do your best penguin waddle.'],
 ['k7',20,'The Snow-Tree Man','Is it a button? Is it a tree?','A white tree wearing a red scarf.','Stand like a snowman for five seconds.'],
-['k16',20,'The Glowing Wreath','All tied up in red.','A green wreath on a wall bathed in blue.','Frame your faces like a wreath.'],
+['k9',20,'The Trumpet Angel','Hear the herald.','She is on a big blue cross with a star on top.','Play an air trumpet.'],
 ['k18',20,'The Golden Star','Follow this star, as others once did.','A lighted manger scene beneath the palms.','Take a quiet moment, then a photo.'],
 ['k20',20,'Six Little Trees','One tree is nice. How about a whole row?','Every window glows green.','Line up like the trees.'],
 ['k1',30,'The Purple Orb','A purple planet has landed in the grass.','It hangs out beside a lamp post.','Gaze into it and predict your future.'],
-['k11',30,'The Old Red Truck','One headlight, no gas needed.','This ride is parked on a wall, covered in snow.','Pretend to hitchhike.'],
+['k2',30,'The Shimmering Water','You are looking at a reflection. Of what?','A stone building with a pointed arch.','Do a reflection pose: mirror each other.'],
 ['k12',30,'The Candy Wheels','These tires taste like peppermint.','Santa is at the wheel of a red roadster.','Honk an imaginary horn.']],[
-['k19',10,'The Christmas Pickle','What has polka dots and wants to play?','Someone green and kind of a big dill.','Say "I found the pickle!" on video.'],
-['k8',10,'The Giant Bulbs','Somebody super-sized the lights.','They climb a post by a mailbox.','Look like you just had a bright idea.'],
-['k15',10,'The Tall Nutcracker','He carries his own lamp.','A soldier as tall as the roof.','Salute like a nutcracker.'],
-['k9',20,'The Trumpet Angel','Hear the herald.','She is on a big blue cross with a star on top.','Play an air trumpet.'],
+['k11',30,'The Old Red Truck','One headlight, no gas needed.','This ride is parked on a wall, covered in snow.','Pretend to hitchhike.'],
+['k16',20,'The Glowing Wreath','All tied up in red.','A green wreath on a wall bathed in blue.','Frame your faces like a wreath.'],
 ['k6',20,'The Reindeer Barn','The stable lantern is lit.','Three faces look out over a barn door.','Make antlers with your hands.'],
-['k13',20,'The Big Blue House','Green means go. Look for the green lamp.','The whole house glows blue.','Sing one line of a song about blue.'],
-['k14',20,'The Shy Reindeer','Somebody has their eye on you.','A big sweet face in the flower bed, near a green wreath.','Have a staring contest.'],
-['k4',30,'The Santa-saurus','He is 65 million years late for Christmas.','Next to a candy house and a red sleigh.','Give us your best T. rex arms.'],
+['k8',10,'The Giant Bulbs','Somebody super-sized the lights.','They climb a post by a mailbox.','Look like you just had a bright idea.'],
 ['k10',30,'The Little Tricycle','Who parked this here?','Look left of three sparkling deer.','Pretend to pedal home.'],
-['k2',30,'The Shimmering Water','You are looking at a reflection. Of what?','A stone building with a pointed arch.','Do a reflection pose: mirror each other.']]];
+['k19',10,'The Christmas Pickle','What has polka dots and wants to play?','Someone green and kind of a big dill.','Say "I found the pickle!" on video.'],
+['k15',10,'The Tall Nutcracker','He carries his own lamp.','A soldier as tall as the roof.','Salute like a nutcracker.'],
+['k4',30,'The Santa-saurus','He is 65 million years late for Christmas.','Next to a candy house and a red sleigh.','Give us your best T. rex arms.'],
+['k13',20,'The Big Blue House','Green means go. Look for the green lamp.','The whole house glows blue.','Sing one line of a song about blue.'],
+['k14',20,'The Shy Reindeer','Somebody has their eye on you.','A big sweet face in the flower bed, near a green wreath.','Have a staring contest.']]];
 const xm=[[['Which country gives London a giant Christmas tree every year?',['Norway','Canada','Germany'],0],['In Christmas Vacation, what does Clark get in place of his bonus?',['A fruitcake','A jelly club membership','A new sled'],1],['Add up every gift in "The Twelve Days of Christmas." How many?',['78','144','364'],2],['What is the angel\'s name in It\'s a Wonderful Life?',['Clarence','Gabriel','Ernie'],0]],
 [['Rudolph was created in 1939 for which store?',['Macy\'s','Montgomery Ward','Sears'],1],['Where is the family flying in the first Home Alone?',['London','Miami','Paris'],2],['"Silent Night" was first performed in which country?',['Austria','England','Switzerland'],0],['Which is NOT one of Buddy the Elf\'s four food groups?',['Syrup','Candy corn','Marshmallows'],2]],
 [['Which reindeer is named for lightning?',['Comet','Blitzen','Dasher'],1],['Who sang the best-selling version of "White Christmas"?',['Bing Crosby','Dean Martin','Perry Como'],0],['What year did A Charlie Brown Christmas first air?',['1959','1965','1972'],1],['What is the name of the skyscraper in Die Hard?',['Nakatomi Plaza','Wayne Tower','Fox Center'],0]],
@@ -149,7 +149,7 @@ const team=n=>[...pairs[S.p],...grown[S.p]].findIndex(p=>p.includes(n)),mate=n=>
 const cl=i=>spots[i%spots.length]; // when new sections of the park are added, each team gets its own list
 const ok=(i,k)=>{const f=S.t[i].found[k];return !!f&&!((S.rej||{})[i]&&S.rej[i][k]===f)},nf=i=>cl(i).filter(s=>ok(i,s[0])).length;
 const hs=i=>{const t=S.t[i];return Math.max(0,cl(i).reduce((a,s)=>a+(ok(i,s[0])?s[1]-(t.hint[s[0]]?5:0):0),0)-t.late*5)};
-const qs=i=>[0,1,2,3,4].flatMap(r=>[...fam[i].slice(r*3,r*3+3).map(fq),...xm[i].slice(r*2,r*2+2)]).concat(fam[i].slice(15).map(fq),(D.more||[])[i]||[]);
+const qs=i=>fam[i].map(fq).concat((D.more||[])[i]||[]).slice(0,15);
 const bt=(a,t,c='',x='')=>`<button data-a="${a}" class="${c}" ${x}>${t}</button>`;
 const plan=()=>{const n=ros().length,o=[],P='plays trivia with Grammy and Poompa';
 if(S.carts>1){o.push(`<b>${tn[0]}</b> and <b>${tn[1]}</b> hunt head to head${n>2?', while the adults play trivia':''}.`,n>2?`Swap: <b>${tn[2]}</b> and <b>${tn[3]}</b> hunt while the kids play trivia.`:'Everyone comes back for trivia with Grammy and Poompa.')}
