@@ -115,7 +115,7 @@ const QN=()=>qs(team(S.me)).length,QM=10,QP=5,tdn=t=>t.tdone||t.q>=QN(); // triv
 // The Outlaw Edition: one host, everyone plays together
 const owp=q=>ow[q]&&(ow[q][2]||(q===ow.length-1?15:5))||0,ows=i=>Object.entries(S.ol.got).reduce((a,[q,g])=>a+(g.includes(i)?owp(+q):0),0);
 const MIN=30,K='light-hunt-live-1',nt=()=>({end:0,found:{},hint:{},done:0,late:0,q:0,ts:0,ans:null});
-let S={p:0,carts:1,ad:0,me:null,v:'home',t:[nt(),nt(),nt(),nt()],f:{},aw:{},open:null,win:0,ol:{q:0,show:0,got:{}},rej:{}};
+let S={p:0,carts:1,ad:0,me:null,v:'home',t:[nt(),nt(),nt(),nt()],f:{},aw:{},open:null,win:0,ol:{q:0,show:0,got:{}},rej:{},gb:{q:0,got:{}}};
 const pc=k=>'data:image/jpeg;base64,'+PIX[k];
 const API='https://rgziltzofvlmziqvhfvl.supabase.co/rest/v1/rpc/',KEY='sb_publishable_iVJ-urAwiDrZXMbhPgXXAg_xPHaBviW';
 let code='',dirty={},seq={},last={},online=true,joinMsg='',adm=null,admMsg='';
@@ -127,8 +127,8 @@ const flushPF=async()=>{if(!code)return;while(PQ.length){const x=PQ[0];try{if(aw
 const shrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image;im.onload=()=>{const m=640,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.7))};im.onerror=rej;im.src=u});
 const loadPR=async()=>{PR=null;draw();try{PR=await rpc('lh_proof_get',{p_code:code,p_pin:adm})||[]}catch(e){PR=[]}draw()};
 const store=()=>{try{localStorage.setItem(K,JSON.stringify({S,code,dirty,D}))}catch(e){}};
-const part=k=>k==='setup'?{p:S.p,carts:S.carts,ad:S.ad}:k==='ol'?S.ol:k==='aw'?S.aw:k==='rej'?(S.rej||{}):S.t[+k[1]];
-const KEYS=['setup','t0','t1','t2','t3','ol','aw','rej'];
+const part=k=>k==='setup'?{p:S.p,carts:S.carts,ad:S.ad}:k==='ol'?S.ol:k==='aw'?S.aw:k==='rej'?(S.rej||{}):k==='gb'?(S.gb||{q:0,got:{}}):S.t[+k[1]];
+const KEYS=['setup','t0','t1','t2','t3','ol','aw','rej','gb'];
 const canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v,str=v=>JSON.stringify(canon(v));
 const snap=()=>KEYS.forEach(k=>last[k]=str(part(k)));
 // anything that changed on this phone is queued, then sent as soon as there is signal
@@ -139,29 +139,31 @@ let pushing=false;
 const push=async()=>{if(pushing||!D||!code)return;pushing=true;try{for(let k;k=Object.keys(dirty)[0];){const n=seq[k];if(await rpc('lh_put',{p_code:code,p_key:k,p_val:part(k),p_pin:(k==='setup'||k==='rej')?adm:null})!==true)throw Error('code');if(seq[k]===n)delete dirty[k]}setOnline(true)}catch(e){setOnline(false)}pushing=false;store();flushPF()};
 const pull=async()=>{if(!D||!code||document.hidden)return;if(Object.keys(dirty).length)push();const d0={...dirty},s0={...seq};let r;try{r=await rpc('lh_get',{p_code:code})}catch(e){return setOnline(false)}
 setOnline(true);let ch=false;for(const k of KEYS){if(!r[k]||d0[k]||dirty[k]||s0[k]!==seq[k])continue;const v=str(r[k]);if(v===last[k])continue;last[k]=v;ch=true;
-if(k==='setup')Object.assign(S,r[k]);else if(k==='ol')S.ol=r[k];else if(k==='aw')S.aw=r[k];else if(k==='rej')S.rej=r[k];else S.t[+k[1]]=r[k]}
+if(k==='setup')Object.assign(S,r[k]);else if(k==='ol')S.ol=r[k];else if(k==='aw')S.aw=r[k];else if(k==='rej')S.rej=r[k];else if(k==='gb')S.gb=r[k];else S.t[+k[1]]=r[k]}
 if(ch){store();const a=document.activeElement;if(!(a&&a.tagName==='SELECT'))draw()}};
 const use=c=>{D=c;({pairs,grown,fam,known,ow}=c);face=Object.fromEntries(c.names.map((n,i)=>[n,faces[i]]));if(S.me&&!face[S.me])S.me=null;document.title=c.title};
 const join=async c=>{c=c.trim().toLowerCase();if(!c)return;joinMsg='Joining...';if(!D)draw();try{const r=await rpc('lh_load',{p_code:c});if(!r){joinMsg="That code didn't work. Check it and try again.";if(!D)draw();return}
-if(code!==c){dirty={};S={p:0,carts:1,ad:0,me:null,v:'home',t:[nt(),nt(),nt(),nt()],aw:{},open:null,win:0,ol:{q:0,show:0,got:{}},rej:{}};snap()}
+if(code!==c){dirty={};S={p:0,carts:1,ad:0,me:null,v:'home',t:[nt(),nt(),nt(),nt()],aw:{},open:null,win:0,ol:{q:0,show:0,got:{}},rej:{},gb:{q:0,got:{}}};snap()}
 code=c;use(r);joinMsg='';store();await pull();draw()}catch(e){joinMsg='No signal. Try again in a moment.';if(!D)draw()}};
 const team=n=>[...pairs[S.p],...grown[S.p]].findIndex(p=>p.includes(n)),mate=n=>ros()[team(n)].find(x=>x!==n);
 const cl=i=>spots[i%spots.length]; // when new sections of the park are added, each team gets its own list
 const ok=(i,k)=>{const f=S.t[i].found[k];return !!f&&!((S.rej||{})[i]&&S.rej[i][k]===f)},nf=i=>cl(i).filter(s=>ok(i,s[0])).length;
 const hs=i=>{const t=S.t[i];return Math.max(0,cl(i).reduce((a,s)=>a+(ok(i,s[0])?s[1]-(t.hint[s[0]]?5:0):0),0)-t.late*5)};
-const qs=i=>fam[i].map(fq).concat((D.more||[])[i]||[]).slice(0,15);
+const qs=i=>fam[i].map(fq).concat((D.more||[])[i]||[]).slice(0,10);
 const bt=(a,t,c='',x='')=>`<button data-a="${a}" class="${c}" ${x}>${t}</button>`;
 const plan=()=>{const n=ros().length,o=[],P='plays trivia with Grammy and Poompa';
 if(S.carts>1){o.push(`<b>${tn[0]}</b> and <b>${tn[1]}</b> hunt head to head${n>2?', while the adults play trivia':''}.`,n>2?`Swap: <b>${tn[2]}</b> and <b>${tn[3]}</b> hunt while the kids play trivia.`:'Everyone comes back for trivia with Grammy and Poompa.')}
 else for(let i=0;i<n;i++)o.push(`<b>${tn[i]}</b> hunts while ${n>2?'the others play trivia':`<b>${tn[1-i]}</b> ${P}`}.`);
-return o.concat(`Everyone together: one host runs <b>The Outlaw Edition</b>, ${ow.length} Poompa stories in about 30 minutes.`,`Allow about ${(o.length-(S.carts>1&&n<3?1:0))*35+45} minutes in all.`)};
-const tot=i=>hs(i)+S.t[i].ts+ows(i);
+return o.concat(`Everyone together: the group bonus round, 5 family questions with Poompa as the judge.`,`Everyone together: one host runs <b>The Outlaw Edition</b>, ${ow.length} Poompa stories in about 30 minutes.`,`Allow about ${(o.length-(S.carts>1&&n<3?1:0))*35+45} minutes in all.`)};
+const GB=['Who is the better golf cart driver, Grammy or Poompa?','Who takes longer to get ready to go out, Grammy or Poompa?','What is the best prank anyone ever pulled on Poompa?','What did Grammy think of Poompa when they first met?','Who snores louder, Grammy or Poompa?'],GBP=5;
+const gbs=i=>Object.entries((S.gb||{}).got||{}).reduce((a,[q,g])=>a+(g.includes(i)?GBP:0),0);
+const tot=i=>hs(i)+S.t[i].ts+gbs(i)+ows(i);
 const board=()=>`<div class="box"><h3>Live scoreboard</h3>${ros().map((p,i)=>`<div class="bd"><span><b>${tn[i]}</b><small>${p.join(' and ')}<br>${nf(i)} of ${cl(i).length} found, ${S.t[i].done?'back at the house':S.t[i].end?'hunting now':'not started'}</small></span><b class="big2">${tot(i)}</b></div>`).join('')}</div>`;
 const V={
 join:()=>`<div class="w"><h1>The Great Light Hunt</h1><p>Type the game code to join.</p><form id="jf" class="w" style="padding:0"><label>Game code<input id="jc" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%;min-height:52px;border:0;border-radius:12px;padding:0 14px;background:var(--snow);color:#222"></label><button>Join the hunt</button></form><p class="soft" role="status">${joinMsg}</p></div>`,
 home:()=>`<div class="w"><h1>${D.title}</h1><p>${S.carts>1?'Two golf carts':'One golf cart'}, ${S.ad?'four':'two'} teams, 30 minutes on the clock. Tap your name to open your portal.</p>
 <div class="kids">${ros().flatMap((p,i)=>p.map(n=>`<button class="kid t${i}" data-a="me:${n}">${pic(n)}${n}<small>${tn[i]}</small></button>`)).join('')}</div>
-<div class="row">${bt('go:final','Final scores','b')}</div>${board()}${bt('go:outlaw','Host The Outlaw Edition trivia')}
+<div class="row">${bt('go:final','Final scores','b')}</div>${board()}${bt('go:bonus','Group bonus round (5 questions)','b')}${bt('go:outlaw','Host The Outlaw Edition trivia')}
 <div class="box"><h3>How the night works</h3><ol>${plan().map(x=>`<li>${x}</li>`).join('')}</ol><p>Each team plays on one phone. Everyone sees the scores. Finish back at the house for cocoa, awards and the big reveal.</p></div>
 ${bt('go:admin',adm?'Admin portal':'Admin','t')}</div>`,
 proofs:()=>{if(!adm)return V.admin();const hd=`<div class="w">${bt('go:admin','Back to admin','t','style="justify-self:start"')}<h1>Check the selfies</h1>`;
@@ -200,6 +202,12 @@ if(t.q>=QM&&!t.bonus&&t.ans===null)return `<div class="w">${bt('go:me','Back','t
 const dn=t.ans!==null;return `<div class="w">${bt('go:me','Back','t','style="justify-self:start"')}<p class="soft">${tn[i]}, ${t.q<QM?`question ${t.q+1} of ${QM}`:`bonus question ${t.q-QM+1} of ${QN()-QM}`}. ${t.ts} points so far.</p><h2>${q[0]}</h2>
 ${q[1]?q[1].map((o,j)=>bt('pick:'+j,o,'opt '+(dn?(j===q[2]?'b':j===t.ans?'':'q'):'q'),dn?'disabled':'')).join('')+(dn?`<div class="box ${t.ans===q[2]?'m':''}"><p><b>${t.ans===q[2]?`Correct! ${QP} points.`:'Not quite. It\'s '+q[1][q[2]]+'.'}</b></p></div>${bt('next','Next question')}`:''):
 `<div class="box y"><h3>Grammy and Poompa are the judges</h3><p>Say your answer out loud. They reveal the truth, and the story behind it.</p></div><div class="row">${bt('judge:1','They got it')}${bt('judge:0','Not even close','q')}</div>`}</div>`},
+bonus:()=>{const g=S.gb||(S.gb={q:0,got:{}}),R=ros(),q=GB[g.q],G=g.got[g.q]||[],hd=`<div class="w">${bt('go:home','Back to everyone','t','style="justify-self:start"')}`;
+if(!q)return hd+`<h1>Bonus round done!</h1><div class="box m">${R.map((_,i)=>`<h3>${tn[i]}: ${gbs(i)} points</h3>`).join('')}</div><p>These points are already in everyone's scores.</p>${bt('go:final','Final scores','b')}${bt('gback','Back one question','t')}</div>`;
+return hd+`${g.q?'':'<h1>Group bonus round</h1><div class="box"><p>Everyone together. One person reads each question out loud, every team answers, and Poompa has the final word.</p></div>'}
+<p class="soft">Bonus question ${g.q+1} of ${GB.length}, worth ${GBP} points</p><h2>${q}</h2><p><b>Who got it?</b> Tap every team Poompa says got it.</p>
+<div class="row">${R.map((_,i)=>bt('ggot:'+i,tn[i]+(G.includes(i)?' got it':''),G.includes(i)?'b':'q',`aria-pressed="${G.includes(i)}"`)).join('')}</div>${bt('gnext',g.q===GB.length-1?'Finish':'Next question')}
+<p class="soft">${R.map((_,i)=>tn[i]+': '+gbs(i)).join(', ')}</p>${g.q?bt('gback','Back one question','t'):''}</div>`},
 outlaw:()=>{const o=S.ol,R=ros(),q=ow[o.q],g=o.got[o.q]||[],hd=`<div class="w">${bt('go:home','Back to everyone','t','style="justify-self:start"')}`;
 if(!q)return hd+`<h1>Case closed!</h1><div class="box m">${R.map((_,i)=>`<h3>${tn[i]}: ${ows(i)} points</h3>`).join('')}</div><p>These points are already in everyone's scores.</p>${bt('go:final','Final scores','b')}${bt('oback','Back one question','t')}</div>`;
 return hd+`${o.q?'':'<h1>The Outlaw Edition</h1><div class="box"><p>One person hosts and keeps this phone hidden. Read each question out loud, let every team answer, then reveal.</p></div>'}
@@ -208,21 +216,22 @@ ${o.show?`<div class="box m"><h2>${q[1]}</h2></div><p><b>Who got it?</b> Tap eve
 <p class="soft">${R.map((_,i)=>tn[i]+': '+ows(i)).join(', ')}</p>${o.q?bt('oback','Back one question','t'):''}</div>`},
 final:()=>{const R=ros(),T=R.map((_,i)=>tot(i)),mx=Math.max(...T),W=R.map((_,i)=>i).filter(i=>T[i]===mx),all=spots.flat();
 return `<div class="w">${bt('go:home','Back to everyone','t','style="justify-self:start"')}<h1>The big finale</h1>
-<div class="box sc"><span></span><b>Hunt</b><b>Trivia</b><b>Outlaw</b>${R.map((p,i)=>`<span><b>${tn[i]}</b></span><b>${hs(i)}</b><b>${S.t[i].ts}</b><b>${ows(i)}</b>`).join('')}</div>
+<div class="box sc"><span></span><b>Hunt</b><b>Trivia</b><b>Outlaw</b>${R.map((p,i)=>`<span><b>${tn[i]}</b></span><b>${hs(i)}</b><b>${S.t[i].ts+gbs(i)}</b><b>${ows(i)}</b>`).join('')}</div>
 ${S.win?`<div class="box y" style="justify-items:center;text-align:center"><p>${T.join(' to ')}</p><h1>${W.length>1?"It's a tie!":tn[W[0]]+' wins!'}</h1><div class="row" style="justify-content:center">${W.flatMap(i=>R[i]).map(n=>`<div style="flex:0 0 100px">${pic(n)}<b>${n}</b></div>`).join('')}</div></div>`:adm?bt('win','Reveal the champions'):'<div class="box"><p>The host will reveal the champions.</p></div>'}
 <h2>Family awards</h2><p class="soft">These names give away the clues, so vote after every hunt.</p>${['Most beautiful','Tackiest, with love','Most Clark Griswold','Grammy and Poompa\'s pick'].map((a,j)=>`<label>${a}<select id="a${j}"><option value="">Choose a display</option>${all.map(s=>`<option ${S.aw[j]===s[0]?'selected':''} value="${s[0]}">${s[2]}</option>`).join('')}</select></label>${S.aw[j]?`<img class="big" src="${pc(S.aw[j])}" alt="${all.find(s=>s[0]===S.aw[j])[2]}">`:''}`).join('')}</div>`}};
 const tick=()=>{const e=$('#ck');if(!e)return;const t=S.t[team(S.me)],l=Math.round((t.end-(t.done||Date.now()))/1e3),a=Math.abs(l);e.textContent=(l<0?'Late ':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0')};
-const draw=top=>{if(!D){$('#hero').hidden=false;$('#app').innerHTML=V.join();return}$('#net').hidden=false;if(!['home','final','outlaw','admin','proofs'].includes(S.v)&&!S.me)S.v='home';$('#hero').hidden=S.v!=='home';$('#app').innerHTML=V[S.v]();tick();save();if(top)scrollTo(0,0)};
+const draw=top=>{if(!D){$('#hero').hidden=false;$('#app').innerHTML=V.join();return}$('#net').hidden=false;if(!['home','final','outlaw','admin','proofs','bonus'].includes(S.v)&&!S.me)S.v='home';$('#hero').hidden=S.v!=='home';$('#app').innerHTML=V[S.v]();tick();save();if(top)scrollTo(0,0)};
 const A={go:v=>{S.v=v;S.open=null;S.win=0;if(v==='proofs')setTimeout(loadPR)},me:n=>{S.me=n;S.v='me'},pair:()=>{if(adm&&!S.t.some(t=>t.end))S.p=(S.p+1)%3},carts:n=>{if(adm)S.carts=+n},ad:n=>{if(adm)S.ad=+n},
 lock:()=>{adm=null;try{localStorage.removeItem('light-hunt-admin')}catch(e){}S.v='home'},
-reset:()=>{if(!adm)return;if(S.rs){rpc('lh_proof_clear',{p_code:code,p_pin:adm}).catch(()=>{});PF={};PQ=[];storePF();S={p:S.p,carts:S.carts,ad:S.ad,me:null,v:'admin',t:[nt(),nt(),nt(),nt()],aw:{},open:null,win:0,ol:{q:0,show:0,got:{}},rej:{}}}else S.rs=1},
+reset:()=>{if(!adm)return;if(S.rs){rpc('lh_proof_clear',{p_code:code,p_pin:adm}).catch(()=>{});PF={};PQ=[];storePF();S={p:S.p,carts:S.carts,ad:S.ad,me:null,v:'admin',t:[nt(),nt(),nt(),nt()],aw:{},open:null,win:0,ol:{q:0,show:0,got:{}},rej:{},gb:{q:0,got:{}}}}else S.rs=1},
 start:t=>{t.end=Date.now()+MIN*6e4},open:(k)=>{S.open=k},close:()=>{S.open=null},
 found:k=>{pend={k,i:team(S.me)};const c=$('#cam');c.value='';c.click()},loadpr:()=>{loadPR()},
 acc:x=>{if(!adm)return;const [i,k]=x.split('.');if(S.rej[i])delete S.rej[i][k]},rej:x=>{if(!adm)return;const [i,k,ts]=x.split('.');(S.rej[i]=S.rej[i]||{})[k]=+ts},undo:(k,t)=>{delete t.found[k]},hint:(k,t)=>{t.hint[k]=1},
 back:(_,t)=>{if(S.bk){t.done=Date.now();t.late=Math.max(0,Math.ceil((t.done-t.end)/6e4));S.bk=0}else S.bk=1},
 pick:(j,t)=>{if(t.ans===null){t.ans=+j;if(+j===qs(team(S.me))[t.q][2])t.ts+=QP}},next:(_,t)=>{t.q++;t.ans=null},judge:(y,t)=>{t.ts+=y*QP;t.q++},win:()=>{if(adm)S.win=1},bonus:(_,t)=>{t.bonus=1},tdone:(_,t)=>{t.tdone=1},
+ggot:i=>{const g=S.gb,x=g.got[g.q]||[];g.got[g.q]=x.includes(+i)?x.filter(y=>y!==+i):[...x,+i]},gnext:()=>{S.gb.q++},gback:()=>{S.gb.q=Math.max(0,S.gb.q-1)},
 oshow:()=>{S.ol.show=1},ogot:i=>{const o=S.ol,g=o.got[o.q]||[];o.got[o.q]=g.includes(+i)?g.filter(x=>x!==+i):[...g,+i]},onext:()=>{S.ol.q++;S.ol.show=0},oback:()=>{S.ol.q=Math.max(0,S.ol.q-1);S.ol.show=0}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,x]=b.dataset.a.split(':'),t=S.me?S.t[team(S.me)]:null;if(a!=='reset')S.rs=0;if(a!=='back')S.bk=0;a==='start'?A.start(t):A[a](x,t);draw(!['pair','carts','ad','reset','hint','back','pick','win','oshow','ogot','found','acc','rej','loadpr'].includes(a))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,x]=b.dataset.a.split(':'),t=S.me?S.t[team(S.me)]:null;if(a!=='reset')S.rs=0;if(a!=='back')S.bk=0;a==='start'?A.start(t):A[a](x,t);draw(!['pair','carts','ad','reset','hint','back','pick','win','oshow','ogot','found','acc','rej','loadpr','ggot'].includes(a))});
 document.addEventListener('change',async e=>{if(e.target.id==='cam'){const f=e.target.files[0],p=pend;pend=null;if(!f||!p)return;try{const img=await shrink(f),ts=Date.now();S.t[p.i].found[p.k]=ts;PF[p.i+':'+p.k]=img;PQ=PQ.filter(x=>!(x.i===p.i&&x.k===p.k));PQ.push({i:p.i,k:p.k,img,ts});storePF();draw();flushPF()}catch(x){alert("That photo didn't work. Try again.")}return}const d=e.target.id;if(/^a\d$/.test(d)){S.aw[d[1]]=e.target.value;draw()}});
 S.rs=S.bk=0;
 document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='af'){const p=$('#ap').value.trim();admMsg='Checking...';draw();try{if(await rpc('lh_admin',{p_code:code,p_pin:p})===true){adm=p;admMsg='';try{localStorage.setItem('light-hunt-admin',p)}catch(x){}}else admMsg="That PIN didn't work."}catch(x){admMsg='No signal. Try again in a moment.'}draw();return}join($('#jc').value)});
