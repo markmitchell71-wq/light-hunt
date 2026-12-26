@@ -111,7 +111,7 @@ const xm=[[['Which country gives London a giant Christmas tree every year?',['No
 [["Who voiced the snowman in the 1964 Rudolph TV special?",["Burl Ives","Jimmy Durante","Fred Astaire"],0],["What gets stuck to the flagpole in A Christmas Story?",["A mitten","A tongue","A scarf"],1],["Who wrote the song \"White Christmas\"?",["Cole Porter","Irving Berlin","George Gershwin"],1],["What is Scrooge's first name?",["Ezekiel","Jacob","Ebenezer"],2],["Who becomes Santa in The Santa Clause?",["Tim Allen","Chevy Chase","Steve Martin"],0],["In \"Rudolph,\" which reindeer is named right after Dasher?",["Prancer","Vixen","Dancer"],2]]].forEach((a,i)=>xm[i].push(...a));
 // real family answers: question -> [choices, index of the right one]
 const fq=q=>known[q]?[q,...known[q]]:[q];
-const QN=()=>qs(team(S.me)).length,QP=5; // trivia questions per team, points each
+const QN=()=>qs(team(S.me)).length,QM=10,QP=5,tdn=t=>t.tdone||t.q>=QN(); // trivia questions per team, points each
 // The Outlaw Edition: one host, everyone plays together
 const owp=q=>ow[q]&&(ow[q][2]||(q===ow.length-1?15:5))||0,ows=i=>Object.entries(S.ol.got).reduce((a,[q,g])=>a+(g.includes(i)?owp(+q):0),0);
 const MIN=30,K='light-hunt-live-1',nt=()=>({end:0,found:{},hint:{},done:0,late:0,q:0,ts:0,ans:null});
@@ -181,8 +181,8 @@ ${bt('lock','Lock admin on this phone','t')}</div>`},
 me:()=>{const n=S.me,i=team(n),t=S.t[i];return `<div class="w">${bt('go:home','Back to everyone','t','style="justify-self:start"')}
 <div class="kid t${i}" style="padding:22px"><div style="width:150px">${pic(n).replace('<svg','<svg style="width:150px;height:150px"')}</div><h1>${n}</h1><small style="font-size:18px">${face[n][0]} of ${tn[i]}</small></div>
 <p>Tonight's partner in crime: <b>${mate(n)}</b>. One of you drives (license required), the other runs the phone.</p>
-<div class="row"><div class="box"><span>Hunt</span><span class="big2">${hs(i)}</span><span class="soft">${nf(i)} of ${cl(i).length} found</span></div><div class="box"><span>Trivia</span><span class="big2">${t.ts}</span><span class="soft">${Math.min(t.q,QN())} of ${QN()} asked</span></div></div>
-${bt('go:hunt',t.done?'See our finds':t.end?'Back to the hunt':'Go to the light hunt')}${bt('go:trivia',t.q>=QN()?'Trivia is done':'Play trivia','b')}</div>`},
+<div class="row"><div class="box"><span>Hunt</span><span class="big2">${hs(i)}</span><span class="soft">${nf(i)} of ${cl(i).length} found</span></div><div class="box"><span>Trivia</span><span class="big2">${t.ts}</span><span class="soft">${Math.min(t.q,QM)} of ${QM} asked${t.bonus?`, bonus ${Math.max(0,Math.min(t.q-QM,QN()-QM))} of ${QN()-QM}`:''}</span></div></div>
+${bt('go:hunt',t.done?'See our finds':t.end?'Back to the hunt':'Go to the light hunt')}${bt('go:trivia',tdn(t)?'Trivia is done':t.q>=QM&&!t.bonus?'Bonus round?':'Play trivia','b')}</div>`},
 hunt:()=>{const i=team(S.me),t=S.t[i];
 if(!t.end)return `<div class="w">${bt('go:me','Back','t','style="justify-self:start"')}<h1>Ready, ${tn[i]}?</h1>
 <div class="box"><p><b>Find it.</b> Each clue is a close-up of a real display in the neighborhood.</p><p><b>Prove it.</b> Tapping <b>We found it!</b> opens the camera. Take a team selfie with the display in the shot. The judge checks every photo, and a rejected photo means no points.</p><p><b>Score it.</b> Clues are worth 10, 20 or 30 points. A hint costs 5.</p><p><b>Get back.</b> You lose 5 points for every minute you're late.</p></div>
@@ -195,8 +195,9 @@ return `<div class="w">${ck}${t.done?`<div class="box m"><h2>${hs(i)} hunt point
 <div class="grid">${cl(i).map(([k,p,n])=>{const f=ok(i,k);return `<button class="sp ${f?'f':''}" data-a="open:${k}"><img src="${pc(k+(f?'':'c'))}" alt="${f?n:'Clue worth '+p+' points'}"><span>${f?n:p+' points'}</span></button>`}).join('')}</div>
 ${t.done?bt('go:me','Back to my portal'):bt('back',S.bk?'Tap again to stop the clock':"We're back at the house",'b')+bt('go:me','My portal','t')}</div>`},
 trivia:()=>{const i=team(S.me),t=S.t[i],q=qs(i)[t.q];
-if(!q)return `<div class="w"><h1>${t.ts} trivia points</h1><p>That's all ${QN()} questions, ${tn[i]}. Well played!</p>${bt('go:me','Back to my portal')}</div>`;
-const dn=t.ans!==null;return `<div class="w">${bt('go:me','Back','t','style="justify-self:start"')}<p class="soft">${tn[i]}, question ${t.q+1} of ${QN()}. ${t.ts} points so far.</p><h2>${q[0]}</h2>
+if(!q||t.tdone)return `<div class="w"><h1>${t.ts} trivia points</h1><p>That's trivia done, ${tn[i]}. Well played!</p>${bt('go:me','Back to my portal')}</div>`;
+if(t.q>=QM&&!t.bonus&&t.ans===null)return `<div class="w">${bt('go:me','Back','t','style="justify-self:start"')}<h1>Bonus round?</h1><p>That's the 10 main questions, ${tn[i]}. You have ${t.ts} trivia points.</p><div class="box y"><p>Got time? ${QN()-QM} bonus questions, ${QP} points each.</p></div>${bt('bonus','Play the bonus round')}${bt('tdone',"We're done",'q')}</div>`;
+const dn=t.ans!==null;return `<div class="w">${bt('go:me','Back','t','style="justify-self:start"')}<p class="soft">${tn[i]}, ${t.q<QM?`question ${t.q+1} of ${QM}`:`bonus question ${t.q-QM+1} of ${QN()-QM}`}. ${t.ts} points so far.</p><h2>${q[0]}</h2>
 ${q[1]?q[1].map((o,j)=>bt('pick:'+j,o,'opt '+(dn?(j===q[2]?'b':j===t.ans?'':'q'):'q'),dn?'disabled':'')).join('')+(dn?`<div class="box ${t.ans===q[2]?'m':''}"><p><b>${t.ans===q[2]?`Correct! ${QP} points.`:'Not quite. It\'s '+q[1][q[2]]+'.'}</b></p></div>${bt('next','Next question')}`:''):
 `<div class="box y"><h3>Grammy and Poompa are the judges</h3><p>Say your answer out loud. They reveal the truth, and the story behind it.</p></div><div class="row">${bt('judge:1','They got it')}${bt('judge:0','Not even close','q')}</div>`}</div>`},
 outlaw:()=>{const o=S.ol,R=ros(),q=ow[o.q],g=o.got[o.q]||[],hd=`<div class="w">${bt('go:home','Back to everyone','t','style="justify-self:start"')}`;
@@ -219,7 +220,7 @@ start:t=>{t.end=Date.now()+MIN*6e4},open:(k)=>{S.open=k},close:()=>{S.open=null}
 found:k=>{pend={k,i:team(S.me)};const c=$('#cam');c.value='';c.click()},loadpr:()=>{loadPR()},
 acc:x=>{if(!adm)return;const [i,k]=x.split('.');if(S.rej[i])delete S.rej[i][k]},rej:x=>{if(!adm)return;const [i,k,ts]=x.split('.');(S.rej[i]=S.rej[i]||{})[k]=+ts},undo:(k,t)=>{delete t.found[k]},hint:(k,t)=>{t.hint[k]=1},
 back:(_,t)=>{if(S.bk){t.done=Date.now();t.late=Math.max(0,Math.ceil((t.done-t.end)/6e4));S.bk=0}else S.bk=1},
-pick:(j,t)=>{if(t.ans===null){t.ans=+j;if(+j===qs(team(S.me))[t.q][2])t.ts+=QP}},next:(_,t)=>{t.q++;t.ans=null},judge:(y,t)=>{t.ts+=y*QP;t.q++},win:()=>{if(adm)S.win=1},
+pick:(j,t)=>{if(t.ans===null){t.ans=+j;if(+j===qs(team(S.me))[t.q][2])t.ts+=QP}},next:(_,t)=>{t.q++;t.ans=null},judge:(y,t)=>{t.ts+=y*QP;t.q++},win:()=>{if(adm)S.win=1},bonus:(_,t)=>{t.bonus=1},tdone:(_,t)=>{t.tdone=1},
 oshow:()=>{S.ol.show=1},ogot:i=>{const o=S.ol,g=o.got[o.q]||[];o.got[o.q]=g.includes(+i)?g.filter(x=>x!==+i):[...g,+i]},onext:()=>{S.ol.q++;S.ol.show=0},oback:()=>{S.ol.q=Math.max(0,S.ol.q-1);S.ol.show=0}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,x]=b.dataset.a.split(':'),t=S.me?S.t[team(S.me)]:null;if(a!=='reset')S.rs=0;if(a!=='back')S.bk=0;a==='start'?A.start(t):A[a](x,t);draw(!['pair','carts','ad','reset','hint','back','pick','win','oshow','ogot','found','acc','rej','loadpr'].includes(a))});
 document.addEventListener('change',async e=>{if(e.target.id==='cam'){const f=e.target.files[0],p=pend;pend=null;if(!f||!p)return;try{const img=await shrink(f),ts=Date.now();S.t[p.i].found[p.k]=ts;PF[p.i+':'+p.k]=img;PQ=PQ.filter(x=>!(x.i===p.i&&x.k===p.k));PQ.push({i:p.i,k:p.k,img,ts});storePF();draw();flushPF()}catch(x){alert("That photo didn't work. Try again.")}return}const d=e.target.id;if(/^a\d$/.test(d)){S.aw[d[1]]=e.target.value;draw()}});
