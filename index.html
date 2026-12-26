@@ -125,6 +125,7 @@ let PF={},PQ=[],PR=null,pend=null;try{const o=JSON.parse(localStorage.getItem('l
 const storePF=()=>{try{localStorage.setItem('light-hunt-proofs',JSON.stringify({pf:PF,q:PQ}))}catch(e){}};
 const flushPF=async()=>{if(!code)return;while(PQ.length){const x=PQ[0];try{if(await rpc('lh_proof_put',{p_code:code,p_team:x.i,p_spot:x.k,p_img:x.img,p_taken:x.ts})!==true)break;PQ.shift();storePF()}catch(e){break}}};
 const shrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image;im.onload=()=>{const m=640,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.7))};im.onerror=rej;im.src=u});
+let MEM=null;const WANTMEM=/memories/.test(location.search);const loadMEM=async()=>{MEM=null;const c=code||decodeURIComponent(location.hash.slice(1)).toLowerCase();try{MEM=(await rpc('lh_memories',{p_code:c}))||false}catch(e){MEM=false}if(D)draw()};
 const loadPR=async()=>{PR=null;draw();try{PR=await rpc('lh_proof_get',{p_code:code,p_pin:adm})||[]}catch(e){PR=[]}draw()};
 const store=()=>{try{localStorage.setItem(K,JSON.stringify({S,code,dirty,D}))}catch(e){}};
 const part=k=>k==='setup'?{p:S.p,carts:S.carts,ad:S.ad}:k==='ol'?S.ol:k==='aw'?S.aw:k==='rej'?(S.rej||{}):k==='gb'?(S.gb||{q:0,got:{}}):S.t[+k[1]];
@@ -144,7 +145,7 @@ if(ch){store();const a=document.activeElement;if(!(a&&a.tagName==='SELECT'))draw
 const use=c=>{D=c;({pairs,grown,fam,known,ow}=c);face=Object.fromEntries(c.names.map((n,i)=>[n,faces[i]]));if(S.me&&!face[S.me])S.me=null;document.title=c.title};
 const join=async c=>{c=c.trim().toLowerCase();if(!c)return;joinMsg='Joining...';if(!D)draw();try{const r=await rpc('lh_load',{p_code:c});if(!r){joinMsg="That code didn't work. Check it and try again.";if(!D)draw();return}
 if(code!==c){dirty={};S={p:0,carts:1,ad:0,me:null,v:'home',t:[nt(),nt(),nt(),nt()],aw:{},open:null,win:0,ol:{q:0,show:0,got:{}},rej:{},gb:{q:0,got:{}}};snap()}
-code=c;use(r);joinMsg='';store();await pull();draw()}catch(e){joinMsg='No signal. Try again in a moment.';if(!D)draw()}};
+code=c;use(r);if(WANTMEM)S.v='memories';joinMsg='';store();await pull();draw()}catch(e){joinMsg='No signal. Try again in a moment.';if(!D)draw()}};
 const team=n=>[...pairs[S.p],...grown[S.p]].findIndex(p=>p.includes(n)),mate=n=>ros()[team(n)].find(x=>x!==n);
 const cl=i=>spots[i%spots.length]; // when new sections of the park are added, each team gets its own list
 const ok=(i,k)=>{const f=S.t[i].found[k];return !!f&&!((S.rej||{})[i]&&S.rej[i][k]===f)},nf=i=>cl(i).filter(s=>ok(i,s[0])).length;
@@ -163,7 +164,7 @@ const V={
 join:()=>`<div class="w"><h1>The Great Light Hunt</h1><p>Type the game code to join.</p><form id="jf" class="w" style="padding:0"><label>Game code<input id="jc" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%;min-height:52px;border:0;border-radius:12px;padding:0 14px;background:var(--snow);color:#222"></label><button>Join the hunt</button></form><p class="soft" role="status">${joinMsg}</p></div>`,
 home:()=>`<div class="w"><h1>${D.title}</h1><p>${S.carts>1?'Two golf carts':'One golf cart'}, ${S.ad?'four':'two'} teams, 30 minutes on the clock. Tap your name to open your portal.</p>
 <div class="kids">${ros().flatMap((p,i)=>p.map(n=>`<button class="kid t${i}" data-a="me:${n}">${pic(n)}${n}<small>${tn[i]}</small></button>`)).join('')}</div>
-<div class="row">${bt('go:final','Final scores','b')}</div>${board()}${bt('go:bonus','Group bonus round (5 questions)','b')}
+<div class="row">${bt('go:final','Final scores','b')}${bt('go:memories','Memories','q')}</div>${board()}${bt('go:bonus','Group bonus round (5 questions)','b')}
 <div class="box"><h3>How the night works</h3><ol>${plan().map(x=>`<li>${x}</li>`).join('')}</ol><p>Each team plays on one phone. Everyone sees the scores. Finish back at the house for cocoa, awards and the big reveal.</p></div>
 ${bt('go:admin',adm?'Admin portal':'Admin','t')}</div>`,
 proofs:()=>{if(!adm)return V.admin();const hd=`<div class="w">${bt('go:admin','Back to admin','t','style="justify-self:start"')}<h1>Check the selfies</h1>`;
@@ -202,6 +203,16 @@ if(t.q>=QM&&!t.bonus&&t.ans===null)return `<div class="w">${bt('go:me','Back','t
 const dn=t.ans!==null;return `<div class="w">${bt('go:me','Back','t','style="justify-self:start"')}<p class="soft">${tn[i]}, ${t.q<QM?`question ${t.q+1} of ${QM}`:`bonus question ${t.q-QM+1} of ${QN()-QM}`}. ${t.ts} points so far.</p><h2>${q[0]}</h2>
 ${q[1]?q[1].map((o,j)=>bt('pick:'+j,o,'opt '+(dn?(j===q[2]?'b':j===t.ans?'':'q'):'q'),dn?'disabled':'')).join('')+(dn?`<div class="box ${t.ans===q[2]?'m':''}"><p><b>${t.ans===q[2]?`Correct! ${QP} points.`:'Not quite. It\'s '+q[1][q[2]]+'.'}</b></p></div>${bt('next','Next question')}`:''):
 `<div class="box y"><h3>Grammy and Poompa are the judges</h3><p>Say your answer out loud. They reveal the truth, and the story behind it.</p></div><div class="row">${bt('judge:1','They got it')}${bt('judge:0','Not even close','q')}</div>`}</div>`},
+memories:()=>{const hd=`<div class="w">${bt('go:home','Back to the game','t','style="justify-self:start"')}`;
+if(MEM===null)return hd+'<p class="soft">Loading the memories...</p></div>';
+if(!MEM)return hd+'<p>No memories saved yet.</p></div>';
+const m=MEM.data,all=spots.flat(),nm=k=>(all.find(s=>s[0]===k)||[,,k])[2],aw=(t,k)=>(m.awards||[]).find(a=>a.spot===k&&a.team===t);
+return hd+`<h1>${m.title}</h1><p class="soft" style="font-size:20px">${m.date}</p>
+<div class="box y" style="justify-items:center;text-align:center"><p style="font-size:20px">Champions</p><h1>${m.champion.team}</h1><p style="font-size:24px;font-weight:800">${m.champion.players.join(' and ')}</p><p style="font-size:20px">${m.champion.prize}</p></div>
+${(m.awards||[]).map(a=>`<div class="box m"><h2>${a.title}</h2><p style="font-size:22px"><b>${a.who}</b>${a.why?' for '+a.why:''}, ${a.prize}</p></div>`).join('')}
+<div class="box"><h2>Final scores</h2>${m.teams.map(t=>`<div class="bd"><span><b style="font-size:20px">${t.name}</b><small>${t.players.join(' and ')}<br>${t.found} displays found. Hunt ${t.hunt}, trivia ${t.trivia}</small></span><b class="big2">${t.hunt+t.trivia}</b></div>`).join('')}</div>
+${m.teams.map((t,i)=>{const L=MEM.photos.filter(p=>p.team===i);return L.length?`<h2>${t.name}: ${t.players.join(' and ')}</h2>`+L.map(p=>{const a=aw(i,p.spot);return `<div class="box${a?' y':''}"><h3 style="font-size:24px">${nm(p.spot)}${a?' &#127942; '+a.title:''}</h3><img class="big" src="${p.img}" alt="${t.name} selfie at ${nm(p.spot)}"><p class="soft">The display:</p><img class="big" src="${pc(p.spot)}" alt="${nm(p.spot)}" style="max-width:60%"></div>`}).join(''):''}).join('')}
+<p class="soft">Merry Christmas from the whole crew.</p></div>`},
 bonus:()=>{const g=S.gb||(S.gb={q:0,got:{}}),R=ros(),q=GB[g.q],G=g.got[g.q]||[],hd=`<div class="w">${bt('go:home','Back to everyone','t','style="justify-self:start"')}`;
 if(!q)return hd+`<h1>Bonus round done!</h1><div class="box m">${R.map((_,i)=>`<h3>${tn[i]}: ${gbs(i)} points</h3>`).join('')}</div><p>These points are already in everyone's scores.</p>${bt('go:final','Final scores','b')}${bt('gback','Back one question','t')}</div>`;
 return hd+`${g.q?'':'<h1>Group bonus round</h1><div class="box"><p>Everyone together. One person reads each question out loud, every team answers, and Poompa has the final word.</p></div>'}
@@ -220,8 +231,8 @@ return `<div class="w">${bt('go:home','Back to everyone','t','style="justify-sel
 ${S.win?`<div class="box y" style="justify-items:center;text-align:center"><p>${T.join(' to ')}</p><h1>${W.length>1?"It's a tie!":tn[W[0]]+' wins!'}</h1><div class="row" style="justify-content:center">${W.flatMap(i=>R[i]).map(n=>`<div style="flex:0 0 100px">${pic(n)}<b>${n}</b></div>`).join('')}</div></div>`:adm?bt('win','Reveal the champions'):'<div class="box"><p>The host will reveal the champions.</p></div>'}
 <h2>Family awards</h2><p class="soft">These names give away the clues, so vote after every hunt.</p>${['Most beautiful','Tackiest, with love','Most Clark Griswold','Grammy and Poompa\'s pick'].map((a,j)=>`<label>${a}<select id="a${j}"><option value="">Choose a display</option>${all.map(s=>`<option ${S.aw[j]===s[0]?'selected':''} value="${s[0]}">${s[2]}</option>`).join('')}</select></label>${S.aw[j]?`<img class="big" src="${pc(S.aw[j])}" alt="${all.find(s=>s[0]===S.aw[j])[2]}">`:''}`).join('')}</div>`}};
 const tick=()=>{const e=$('#ck');if(!e)return;const t=S.t[team(S.me)],l=Math.round((t.end-(t.done||Date.now()))/1e3),a=Math.abs(l);e.textContent=(l<0?'Late ':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0')};
-const draw=top=>{if(!D){$('#hero').hidden=false;$('#app').innerHTML=V.join();return}$('#net').hidden=false;if(!['home','final','outlaw','admin','proofs','bonus'].includes(S.v)&&!S.me)S.v='home';$('#hero').hidden=S.v!=='home';$('#app').innerHTML=V[S.v]();tick();save();if(top)scrollTo(0,0)};
-const A={go:v=>{S.v=v;S.open=null;S.win=0;if(v==='proofs')setTimeout(loadPR)},me:n=>{S.me=n;S.v='me'},pair:()=>{if(adm&&!S.t.some(t=>t.end))S.p=(S.p+1)%3},carts:n=>{if(adm)S.carts=+n},ad:n=>{if(adm)S.ad=+n},
+const draw=top=>{if(!D){$('#hero').hidden=false;$('#app').innerHTML=V.join();return}$('#net').hidden=false;if(!['home','final','outlaw','admin','proofs','bonus','memories'].includes(S.v)&&!S.me)S.v='home';$('#hero').hidden=!['home','memories'].includes(S.v);$('#app').innerHTML=V[S.v]();tick();save();if(top)scrollTo(0,0)};
+const A={go:v=>{S.v=v;S.open=null;S.win=0;if(v==='proofs')setTimeout(loadPR);if(v==='memories')setTimeout(loadMEM)},me:n=>{S.me=n;S.v='me'},pair:()=>{if(adm&&!S.t.some(t=>t.end))S.p=(S.p+1)%3},carts:n=>{if(adm)S.carts=+n},ad:n=>{if(adm)S.ad=+n},
 lock:()=>{adm=null;try{localStorage.removeItem('light-hunt-admin')}catch(e){}S.v='home'},
 reset:()=>{if(!adm)return;if(S.rs){rpc('lh_proof_clear',{p_code:code,p_pin:adm}).catch(()=>{});PF={};PQ=[];storePF();S={p:S.p,carts:S.carts,ad:S.ad,me:null,v:'admin',t:[nt(),nt(),nt(),nt()],aw:{},open:null,win:0,ol:{q:0,show:0,got:{}},rej:{},gb:{q:0,got:{}}}}else S.rs=1},
 start:t=>{t.end=Date.now()+MIN*6e4},open:(k)=>{S.open=k},close:()=>{S.open=null},
@@ -236,6 +247,6 @@ document.addEventListener('change',async e=>{if(e.target.id==='cam'){const f=e.t
 S.rs=S.bk=0;
 document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='af'){const p=$('#ap').value.trim();admMsg='Checking...';draw();try{if(await rpc('lh_admin',{p_code:code,p_pin:p})===true){adm=p;admMsg='';try{localStorage.setItem('light-hunt-admin',p)}catch(x){}}else admMsg="That PIN didn't work."}catch(x){admMsg='No signal. Try again in a moment.'}draw();return}join($('#jc').value)});
 document.addEventListener('visibilitychange',pull);addEventListener('online',()=>{pull();flushPF()});
-const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();snap();if(D&&(!h||h===code)){use(D);draw();join(code)}else{D=null;draw();if(h||code)join(h||code)}
+const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();snap();if(WANTMEM){S.v='memories';loadMEM()}if(D&&(!h||h===code)){use(D);draw();join(code)}else{D=null;draw();if(h||code)join(h||code)}
 setInterval(tick,500);setInterval(pull,3000);
 }</script></body></html>
